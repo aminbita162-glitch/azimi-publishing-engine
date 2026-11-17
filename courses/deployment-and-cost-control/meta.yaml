@@ -1,0 +1,12 @@
+title: Deployment and Cost Control
+author: Amin Azimi
+audience: Senior and principal engineers responsible for deployment architecture, cost modeling, quota enforcement, rate limiting, scaling controls, and operational runbooks for production AI agent systems
+language: en
+version: 1.0.0
+date: November 2026
+output_name: Deployment_and_Cost_Control
+numbered: true
+profile: plain
+chapter_pages: true
+brand: default
+keywords: deployment, cost control, token economics, quotas, budgets, rate limits, local-first, cloud deployment, scaling, runbooks, aegis-agent, production agents

@@ -1,0 +1,12 @@
+title: Implementation Roadmap & Decision Frameworks
+author: Amin Azimi
+audience: Senior and principal engineers responsible for taking agent systems from design to production
+language: en
+version: 1.0.0
+date: November 2026
+output_name: Azimi_Implementation_Roadmap_and_Decision_Frameworks
+numbered: true
+profile: course
+chapter_pages: true
+brand: default
+keywords: implementation roadmap, decision frameworks, production trade-offs, risk gates, readiness criteria, critical path, agent systems, operational checklist

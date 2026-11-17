@@ -1,0 +1,12 @@
+title: Reliability and Failure Semantics
+author: Amin Azimi
+audience: Senior and principal engineers responsible for the reliability, failure handling, and recovery of production AI agent systems
+language: en
+version: 1.0.0
+date: November 2026
+output_name: Reliability_and_Failure_Semantics
+numbered: true
+profile: plain
+chapter_pages: true
+brand: default
+keywords: reliability, failure semantics, recovery, circuit breakers, bulkheads, timeouts, chaos engineering, SLOs, error budgets, compensation, idempotency, aegis-agent, production agents
