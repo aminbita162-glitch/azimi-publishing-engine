@@ -1,0 +1,10 @@
+title: Reliability Handbook
+subtitle: A Neutral Test Document
+author: Test Publisher
+audience: Engineers
+language: en
+version: 1.0.0
+date: November 2026
+output_name: Regression_Test
+numbered: true
+chapter_pages: true
