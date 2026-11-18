@@ -48,7 +48,7 @@ Allowed block syntax:
 - Images: a line IMG: path | alt text | caption | id. Alt text is mandatory; caption and id are optional, and an id needs a caption. The path is relative to the document folder and the file is PNG or JPEG.
 - Diagrams: a block fenced with ~~~diagram, described in text (see Diagrams below). Every diagram needs a caption.
 - Table captions: a line TABLE: id | caption directly before a table gives it a number and a caption above the table.
-- Heading attributes: a heading may end in {#id} to become a cross-reference target and in .nonum (as {#id .nonum}) to stay unnumbered.
+- Heading attributes: a heading may end in {#id} to become a cross-reference target and in .nonum (as {#id .nonum}) to stay unnumbered. Heading ids use single braces, not double braces.
 - Cross-references: [[id]] inside text becomes a link that reads Chapter 2, Section 2.1, Figure 3 or Table 4. An unknown id is an error. Headings cannot contain references.
 - Boxes: a paragraph that starts with one of the labels NOTE:, WARNING:, TIP:, KEY:, CHECKPOINT:, OBJECTIVES:, EXAMPLE: or PITFALL:. Inside a box, " || " starts a new paragraph (a new bullet in OBJECTIVES).
 - Page break: a line containing only PAGEBREAK. Consecutive page breaks collapse into one.

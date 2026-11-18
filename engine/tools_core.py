@@ -27,7 +27,7 @@ output_name: {name}
 numbered: true
 """
 
-CONTENT_TEMPLATE = """# First chapter {{#ch-first}}
+CONTENT_TEMPLATE = """# First chapter {#ch-first}
 
 OBJECTIVES: State what the reader will be able to do. || Add one objective per line.
 
