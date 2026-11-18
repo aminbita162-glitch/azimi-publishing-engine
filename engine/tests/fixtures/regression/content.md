@@ -139,5 +139,5 @@ to learn and to strengthen the system against the next one.
 
 GLOSSARY: cascading failure | A failure that triggers further failures
 GLOSSARY: failure | The inability of a system to continue operating
-GLOSSARY: approval gate | A checkpoint that blocks untested changes
-GLOSSARY: gate | A controlled entry point for changes
+GLOSSARY: checkpoint | A barrier that blocks untested changes from reaching production
+GLOSSARY: safeguard | A protective mechanism that catches errors before they propagate
