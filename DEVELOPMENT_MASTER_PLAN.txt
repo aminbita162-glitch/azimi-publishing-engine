@@ -1,2 +1,2 @@
-This file was created for the controlled development of the Azimi Publishing Engine.
+This file is the development plan for the Azimi Publishing Engine.
 Active development is complete as of 2026-11-18. Further changes require a new owner-approved plan.
