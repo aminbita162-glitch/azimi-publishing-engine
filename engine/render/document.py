@@ -161,9 +161,13 @@ def _replace_glossary_terms(text: str, glossary: Dict[str, str]) -> str:
     result: List[str] = []
     for kind, segment in parts:
         if kind == "text":
-            segment = combined.sub(
-                lambda m: f"[[gloss-{glossary[m.group(0).lower()]}]]", segment
-            )
+            def _glossary_repl(m):
+                matched = m.group(0)
+                if "[" in matched or "]" in matched or "|" in matched:
+                    return matched
+                slug = glossary[matched.lower()]
+                return f"[[gloss-{slug}|{matched}]]"
+            segment = combined.sub(_glossary_repl, segment)
         result.append(segment)
     return "".join(result)
 

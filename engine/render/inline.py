@@ -48,7 +48,7 @@ def _escape(text: str) -> str:
     return text.replace("&", "&amp;").replace("<", "&lt;").replace(">", "&gt;")
 
 
-_REFERENCE = re.compile(r"\[\[([a-z][a-z0-9-]*)\]\]")
+_REFERENCE = re.compile(r"\[\[([a-z][a-z0-9-]*)(?:\|([^\[\]|]*))?\]\]")
 
 
 def reference_ids(text: str) -> List[str]:
@@ -61,7 +61,7 @@ def reference_ids(text: str) -> List[str]:
             masked.append(" ")
         else:
             masked.append(" " if inside else char)
-    return _REFERENCE.findall("".join(masked))
+    return [m.group(1) for m in _REFERENCE.finditer("".join(masked))]
 
 
 NBSP = "\u00a0"
@@ -116,7 +116,8 @@ def to_markup(text: str, line: Optional[int] = None, refs: Optional[Dict[str, st
                 target = match.group(1)
                 if target not in refs:
                     raise ContentError(f"unknown cross-reference [[{target}]]", line)
-                out.append(f'<a href="#{target}" color="{LINK_COLOR}">{_escape(refs[target])}</a>')
+                label = match.group(2) if match.group(2) else refs[target]
+                out.append(f'<a href="#{target}" color="{LINK_COLOR}">{_escape(label)}</a>')
                 index = match.end()
                 continue
 

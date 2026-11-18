@@ -18,15 +18,12 @@ class GlossarySinglePassTests(unittest.TestCase):
     def test_reproduction_yields_two_non_nested_markers(self):
         text = "A cascading failure needs an approval gate."
         result = _replace_glossary_terms(text, GLOSSARY)
-        self.assertEqual(result, "A [[gloss-cascading-failure]] needs an [[gloss-approval-gate]].")
-        markers = re.findall(r"\[\[gloss-[a-z-]+\]\]", result)
-        self.assertEqual(len(markers), 2)
-        for m in markers:
-            self.assertEqual(m.count("[["), 1)
+        self.assertEqual(result, "A [[gloss-cascading-failure|cascading failure]] needs an [[gloss-approval-gate|approval gate]].")
+        self.assertEqual(result.count("[["), 2)
 
     def test_lone_short_term_still_links(self):
         result = _replace_glossary_terms("A failure occurred.", GLOSSARY)
-        self.assertEqual(result, "A [[gloss-failure]] occurred.")
+        self.assertEqual(result, "A [[gloss-failure|failure]] occurred.")
 
     def test_term_inside_inline_code_is_untouched(self):
         result = _replace_glossary_terms("Use `failure` to debug.", GLOSSARY)
@@ -38,15 +35,15 @@ class GlossarySinglePassTests(unittest.TestCase):
 
     def test_two_adjacent_terms(self):
         result = _replace_glossary_terms("The approval gate and cascading failure are linked.", GLOSSARY)
-        self.assertIn("[[gloss-approval-gate]]", result)
-        self.assertIn("[[gloss-cascading-failure]]", result)
-        self.assertNotIn("[[gloss-failure]]", result)
-        self.assertNotIn("[[gloss-gate]]", result)
+        self.assertIn("[[gloss-approval-gate|", result)
+        self.assertIn("[[gloss-cascading-failure|", result)
+        self.assertNotIn("[[gloss-failure|", result)
+        self.assertNotIn("[[gloss-gate|", result)
 
     def test_term_at_start_and_end(self):
         result = _replace_glossary_terms("Cascading failure is a gate.", GLOSSARY)
-        self.assertTrue(result.startswith("[[gloss-cascading-failure]]"))
-        self.assertTrue(result.endswith("[[gloss-gate]]."))
+        self.assertTrue(result.startswith("[[gloss-cascading-failure|"))
+        self.assertTrue(result.endswith("[[gloss-gate|gate]]."))
 
     def test_no_more_brackets_than_markers_plus_pre_existing(self):
         cases = [
