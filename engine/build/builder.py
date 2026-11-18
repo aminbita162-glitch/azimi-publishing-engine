@@ -361,7 +361,7 @@ def build_document(
     if not any(isinstance(block, Heading) for block in rights_blocks):
         raise ContentError(f"rights.md of brand {brand.name} must start with a level 1 heading")
 
-    problems = lint(blocks, load_forbidden_terms(brand.logo_path.parent), meta.profile)
+    problems = lint(blocks, load_forbidden_terms(brand.logo_path.parent), meta.profile, numbered=meta.numbered)
     if problems:
         raise ContentError(f"lint found {len(problems)} problem(s): {problems[0].message}", problems[0].line)
 
@@ -491,7 +491,7 @@ def check_document(project_root, document_dir):
         raise ConfigError("content.md is missing")
     blocks = parse(content_path.read_text(encoding="utf-8"))
     brand = load_brand(root / "brand", meta.brand)
-    problems = lint(blocks, load_forbidden_terms(brand.logo_path.parent), meta.profile)
+    problems = lint(blocks, load_forbidden_terms(brand.logo_path.parent), meta.profile, numbered=meta.numbered)
     rights_blocks = parse(brand.rights_path.read_text(encoding="utf-8"))
     register_fonts(root / "design-system" / "fonts", meta.font)
     vh = _load_version_history(folder)
