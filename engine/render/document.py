@@ -124,11 +124,17 @@ def _replace_glossary_terms(text: str, glossary: Dict[str, str]) -> str:
     """Replace whole-word glossary term occurrences with [[gloss-slug]] references.
 
     Skips inline code (backtick-delimited) and existing [[...]] references.
+    All terms are matched in a single pass so inserted markers are never
+    matched again by a later, shorter term.
     """
     if not glossary:
         return text
-    # Longest terms first to avoid partial replacements.
+    # Longest terms first so the combined regex prefers the longest match.
     terms = sorted(glossary.items(), key=lambda kv: len(kv[0]), reverse=True)
+    combined = re.compile(
+        r"\b(" + "|".join(re.escape(t) for t, _ in terms) + r")\b",
+        re.IGNORECASE,
+    )
     # Split into segments: inline code, existing references, and normal text.
     parts: List[Tuple[str, str]] = []
     i = 0
@@ -155,9 +161,9 @@ def _replace_glossary_terms(text: str, glossary: Dict[str, str]) -> str:
     result: List[str] = []
     for kind, segment in parts:
         if kind == "text":
-            for term_lower, slug in terms:
-                pattern = re.compile(r"\b" + re.escape(term_lower) + r"\b", re.IGNORECASE)
-                segment = pattern.sub(f"[[gloss-{slug}]]", segment)
+            segment = combined.sub(
+                lambda m: f"[[gloss-{glossary[m.group(0).lower()]}]]", segment
+            )
         result.append(segment)
     return "".join(result)
 
