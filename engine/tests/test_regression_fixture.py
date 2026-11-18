@@ -71,6 +71,27 @@ class RegressionFixtureTests(unittest.TestCase):
                 f"Double number prefix in outline entry: {title!r}",
             )
 
+    def test_circuit_breaker_init_renders_double_underscores(self):
+        """The Circuit Breaker code block must render __init__ with double underscores.
+
+        The inline formatter (inline.to_markup) treats ``*`` as an emphasis marker.
+        If it were ever to also treat ``_`` as an emphasis marker, ``__init__``
+        would be consumed as bold markup and the rendered PDF would show ``init``
+        with no underscores.  This test guards against that regression by asserting
+        that the exact string ``__init__`` (double underscores on both sides)
+        appears in the extracted PDF text.
+        """
+        with TempProject(content=FIXTURE_CONTENT, meta=FIXTURE_META) as root:
+            result = build_document(root, "courses/doc")
+            reader = PdfReader(io.BytesIO(result.pdf_path.read_bytes()))
+        full_text = "\n".join(p.extract_text() or "" for p in reader.pages)
+        self.assertIn(
+            "__init__",
+            full_text,
+            "Circuit Breaker code block must render __init__ with double underscores, "
+            "not _init_ with single underscores",
+        )
+
 
 class NegativeDefectTests(unittest.TestCase):
     def test_d1_double_brace_heading_raises_content_error(self):

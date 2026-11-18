@@ -129,6 +129,16 @@ def to_markup(text: str, line: Optional[int] = None, refs: Optional[Dict[str, st
             index = end + 1
             continue
 
+        if char == "_":
+            # Underscores are literal characters, never emphasis markers.
+            # Treating ``_`` as emphasis (as some Markdown parsers do) would
+            # consume ``__init__`` as bold markup and strip the underscores,
+            # leaving ``init`` in the rendered output.  Pass them through
+            # verbatim so dunder names in code and prose are preserved.
+            out.append("_")
+            index += 1
+            continue
+
         if char == "*":
             if text.startswith("***", index):
                 raise ContentError("ambiguous emphasis marker; use ** for bold or * for italic", line)
