@@ -64,7 +64,7 @@ class LifecycleIntegrationTests(unittest.TestCase, _CliHarness):
             manifest_path = root / "courses" / "doc" / "build" / "Sample_Session_v1.0.0.pdf.manifest.json"
             manifest = json.loads(manifest_path.read_text())
             self.assertEqual(manifest["audit"]["result"], "PASS")
-            self.assertEqual(len(manifest["audit"]["checks"]), 16)
+            self.assertEqual(len(manifest["audit"]["checks"]), 17)
             for check in manifest["audit"]["checks"]:
                 self.assertEqual(check["status"], "PASS", f"Audit check {check['id']} failed")
 
@@ -117,7 +117,7 @@ class CrossProductIntegrationTests(unittest.TestCase, _CliHarness):
         "1. Parse the content file\n"
         "2. Lint for forbidden terms\n"
         "3. Render with ReportLab\n"
-        "4. Audit A1 through A16\n\n"
+        "4. Audit A1 through A17\n\n"
         "NOTE: This callout box is rendered as a note-style box.\n\n"
         "~~~python\n"
         "def build(path):\n"
@@ -167,7 +167,7 @@ class CrossProductIntegrationTests(unittest.TestCase, _CliHarness):
 
     def test_second_document_builds_with_all_features(self):
         """A document with diagrams, tables, images, code, callouts, and
-        a rights chapter builds and passes all 16 audit checks."""
+        a rights chapter builds and passes all 17 audit checks."""
         with TempProject(
             content=self.CROSS_CONTENT,
             meta=self.CROSS_META,

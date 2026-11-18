@@ -22,7 +22,7 @@ Azimi Publishing Engine turns a structured content folder into a branded PDF wit
 - Colored code with line numbers, tables, figures and eight kinds of boxes
 - Brand folder (logo, colors, rights) and selectable font families with checksum verification
 - Reproducibility check on every build (two renders compared) and a manifest with inputs, tool versions and checksums
-- Audit A1 to A16 on every build; a failed audit stops the release
+- Audit A1 to A17 on every build; a failed audit stops the release
 - Keep-together for intro paragraphs before visuals; continuation markers for code and tables that split across pages
 - Unified review command (check, build, verify, audit in one step with a JSON report)
 - Findings registry, reference lists, series numbering, version history, glossary cross-references

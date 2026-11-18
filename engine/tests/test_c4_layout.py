@@ -202,7 +202,7 @@ class ContinuationMarkerTests(unittest.TestCase):
         content = "# Title\n\n" + filler + "\n\n~~~python\n" + code_lines + "\n~~~\n"
         with TempProject(content=content, with_image=False) as root:
             result = build_document(root, "courses/doc")
-        # The audit must pass (16/16 checks).
+        # The audit must pass (17/17 checks).
         self.assertTrue(result.audit.passed, f"audit failed: {[(c.id, c.status) for c in result.audit.checks if not c.passed]}")
         a7 = next(c for c in result.audit.checks if c.id == "A7")
         self.assertTrue(a7.passed, f"A7 failed: {a7.detail}")

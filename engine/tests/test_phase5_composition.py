@@ -1,7 +1,7 @@
 """Phase 5 WP5: composition and visual regression tests.
 
 Tests image+table+diagram adjacency, keepWithNext, page breaks, captions,
-chapter boundaries with visual content, full audit (A1–A16), and build
+chapter boundaries with visual content, full audit (A1–A17), and build
 performance on representative fixtures.
 """
 
