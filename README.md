@@ -13,7 +13,7 @@ Start with HANDBOOK.md. It explains what this project is and is not, how it work
 
 Azimi Publishing Engine turns a structured content folder into a branded PDF with a manifest and an audit report. It is built to typeset the 16-session Agentic AI Masterclass for senior engineers and later educational or commercial documents.
 
-## What works today (version 0.6.1, November 2026)
+## What works today (version 0.6.2, November 2026)
 
 - Strict input format with line-numbered errors; lint for forbidden terms, repeated words and course structure
 - Numbered chapters, sections, figures and tables with automatic cross-references, lists of figures and tables
@@ -22,7 +22,9 @@ Azimi Publishing Engine turns a structured content folder into a branded PDF wit
 - Colored code with line numbers, tables, figures and eight kinds of boxes
 - Brand folder (logo, colors, rights) and selectable font families with checksum verification
 - Reproducibility check on every build (two renders compared) and a manifest with inputs, tool versions and checksums
-- Audit A1 to A16 on every build; a failed audit stops the release
+- Audit A1 to A17 on every build; a failed audit stops the release
+- Validation rejects typed heading numbers when the engine numbers headings
+- Audit check A17 detects template and numbering leaks in the PDF text
 - Keep-together for intro paragraphs before visuals; continuation markers for code and tables that split across pages
 - Unified review command (check, build, verify, audit in one step with a JSON report)
 - Findings registry, reference lists, series numbering, version history, glossary cross-references

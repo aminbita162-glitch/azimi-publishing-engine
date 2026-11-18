@@ -116,7 +116,7 @@ class RobustnessTests(unittest.TestCase):
         report = audit_pdf(_good_pdf(), _meta(), ())
         ids = [c.id for c in report.checks]
         self.assertNotIn("A0", ids)
-        self.assertEqual(ids, [f"A{n}" for n in range(1, 17)])
+        self.assertEqual(ids, [f"A{n}" for n in range(1, 18)])
 
 
 if __name__ == "__main__":

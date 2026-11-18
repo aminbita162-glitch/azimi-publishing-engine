@@ -192,6 +192,7 @@ The audit runs automatically:
 | A14 | No scripts, launch actions, form fields, attachments or external-file actions |
 | A15 | The document information contains no local file paths |
 | A16 | Extracted text has no replacement or control characters |
+| A17 | Output has no template or numbering leaks |
 
 The command exits with status 0 when the audit passes, 2 for an input error and 3 when the audit fails.
 The manifest records the engine and library versions, the checksum of every input, font and brand file, the checksum of the PDF and the audit result.

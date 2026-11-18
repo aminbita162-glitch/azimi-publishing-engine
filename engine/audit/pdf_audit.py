@@ -422,4 +422,21 @@ def audit_pdf(
             problems.append(f"page {number} has replacement or control characters")
     add("A16", "Text extracts cleanly", problems, "no replacement characters")
 
+    # A17 output leak check
+    problems: List[str] = []
+    for number, text in enumerate(texts, start=1):
+        for m in re.finditer(r"\{\{#[\w-]+\}\}", text):
+            problems.append(f"page {number}: double-brace heading id {m.group()!r}")
+        for m in re.finditer(r"\[\[gloss-", text):
+            problems.append(f"page {number}: glossary marker start {m.group()!r}")
+        for m in re.finditer(r"\[\[[a-z][a-z0-9-]*\]\]", text):
+            problems.append(f"page {number}: leftover reference marker {m.group()!r}")
+    for title, page in entries:
+        if re.match(r"\d+\.\d+(?:\.\d+)* \d+\.\d+(?:\.\d+)* ", title):
+            problems.append(
+                f"outline entry {title!r} on page {page} has a double number prefix"
+            )
+    add("A17", "Output has no template or numbering leaks", problems,
+        "no template or numbering leaks")
+
     return AuditReport(tuple(checks), tuple(fill), tuple(sorted(exempt)))
