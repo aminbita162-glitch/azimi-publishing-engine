@@ -25,6 +25,7 @@ _HTML = re.compile(r"</?[A-Za-z!]")
 CALLOUT_KINDS = ("NOTE", "WARNING", "TIP", "KEY", "CHECKPOINT", "OBJECTIVES", "EXAMPLE", "PITFALL")
 _REF_ID = re.compile(r"^[a-z][a-z0-9-]{0,39}$")
 _ATTRS = re.compile(r"\s*\{([^{}]*)\}\s*$")
+_DOUBLE_BRACE_ID = re.compile(r"\{\{[^}]*#[^}]*\}\}\s*$")
 _CALLOUT = re.compile(r"^(" + "|".join(CALLOUT_KINDS) + r"):\s*(\S.*)$", re.DOTALL)
 _TRAILING_CHARS = ".,;:!?)]}"
 
@@ -132,6 +133,8 @@ def _check_ref_id(value: str, number: int) -> None:
 
 def _split_heading_attributes(text: str, number: int):
     """Return (text, ref_id, numbered) for a heading that may end in {#id .nonum}."""
+    if _DOUBLE_BRACE_ID.search(text):
+        raise ContentError("heading ids use single braces, not double braces", number)
     match = _ATTRS.search(text)
     if not match:
         return text, None, True
