@@ -2,7 +2,7 @@
 
 STATUS: ACTIVE DEVELOPMENT COMPLETE. The engine is a general-purpose PDF builder. Production release remains disabled pending separate owner authorization. Read section 14 for what is not built.
 
-This handbook is both the introduction and the user manual. Whoever opens the project should be able to read it from start to end and know what the project is, what it is not, how it works, and how to build a PDF with it. Version of the engine described here: 0.6.1, November 2026.
+This handbook is both the introduction and the user manual. Whoever opens the project should be able to read it from start to end and know what the project is, what it is not, how it works, and how to build a PDF with it. Version of the engine described here: 0.6.2, November 2026.
 
 ## 1. What this project is
 
@@ -32,6 +32,8 @@ It does:
 - build the cover, imprint, contents, lists of figures and tables, body, and the rights chapter;
 - render twice and fail if the two results differ;
 - run 17 audit checks and refuse to release a PDF that fails one;
+- reject headings that start with a typed number when the engine numbers headings;
+- detect template and numbering leaks in the PDF text with audit check A17;
 - verify a stored PDF later against its manifest;
 - deliver a verified PDF to a draft folder, or to the release folder only with the owner's written approval of that exact file;
 - check the agent role files against their checksums.

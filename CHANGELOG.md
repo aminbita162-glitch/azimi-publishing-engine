@@ -1,5 +1,17 @@
 # Changelog
 
+## 0.6.2 - November 2026 (Phase 3: output gate, release notes, final proof)
+
+- Removed 59 files that were added by mistake in the previous commit (source folders of delivered documents, skills, reviewer folders and zip files)
+- D1: double-brace heading ids are rejected with a ContentError that names the line; the scaffold template uses the correct single-brace form
+- D2: glossary terms are replaced in a single pass so markers never nest
+- D3: linked glossary terms are printed with the letter case of the source text, not the glossary label
+- D4: typed heading numbers are rejected when the engine numbers headings; a heading that starts with a dotted number followed by a space is a content error
+- D5: skipped — the engine lint model has no warning severity; checklist markers are not flagged
+- A17: new audit check that fails on template and numbering leaks in the PDF text (double-brace heading ids, glossary marker starts, leftover cross-reference markers, double number prefixes in outline entries)
+- Neutral regression fixture and end-to-end tests added for all fixed defects
+- 523 tests pass; Session 01 build 61 pages, audit 17/17 PASS, reproducible
+
 ## 0.6.1 - November 2026 (Phase 7: end-to-end integration and final closure)
 
 - Prerequisite attestation: C4 (3e4a32c), C5 (59c301b), C6 (eeac20a) commits verified on origin/main; local HEAD matches; README, HANDBOOK, CHANGELOG and TEST_LOG reconciled to version 0.6.0 with current commands, offline guarantee, SBOM and locked hashes
