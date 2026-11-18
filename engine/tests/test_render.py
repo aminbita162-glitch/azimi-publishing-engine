@@ -255,13 +255,16 @@ class FeatureTests(unittest.TestCase):
         self.assertIn(f"Page 1 of {body_pages}", self.pages[first_body])
         self.assertIn(f"Page {body_pages} of {body_pages}", self.pages[-1])
 
-    def test_running_header_shows_the_current_chapter(self):
+    def test_running_header_shows_document_title_not_chapter(self):
         first_chapter_page = next(i for i, text in enumerate(self.pages) if "Intro text" in text)
-        self.assertIn("First", self.pages[first_chapter_page].split("\n")[0] + self.pages[first_chapter_page])
+        # The running header shows the document title, not the chapter name.
         header = self.pages[first_chapter_page].split("\n")[:2]
-        self.assertTrue(any("First" in line for line in header))
-        last = self.pages[-1].split("\n")[:2]
-        self.assertTrue(any("Rights and License" in line for line in last))
+        self.assertTrue(any("Agentic Systems Foundations" in line for line in header))
+        self.assertFalse(any("First" in line for line in header))
+        # The chapter heading still appears in the body text.
+        self.assertIn("First", self.pages[first_chapter_page])
+        # The rights heading appears in the body on the last page.
+        self.assertIn("Rights and License", self.pages[-1])
 
     def test_links_are_clickable_and_safe(self):
         uris = []

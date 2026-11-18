@@ -539,8 +539,6 @@ class _Document(BaseDocTemplate):
         canvas.setFont("Body", 8.5)
         canvas.setFillColor(MUTED)
         canvas.drawString(MARGIN_LEFT, top, self.meta.title)
-        chapter = self.header_map.get(doc.page) or self.brand.display_name
-        canvas.drawRightString(PAGE_WIDTH - MARGIN_RIGHT, top, chapter)
         canvas.setStrokeColor(RULE)
         canvas.setLineWidth(0.5)
         canvas.line(MARGIN_LEFT, top - 2.6 * mm, PAGE_WIDTH - MARGIN_RIGHT, top - 2.6 * mm)
