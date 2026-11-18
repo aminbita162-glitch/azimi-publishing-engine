@@ -20,6 +20,7 @@ FORBIDDEN_FILE = "forbidden.txt"
 MAX_TERMS = 200
 _REPEAT = re.compile(r"\b([A-Za-z]{2,})\s+\1\b", re.IGNORECASE)
 _ALLOWED_REPEATS = {"that", "had"}
+_TYPED_NUMBER = re.compile(r"^\d+\.\d+(?:\.\d+)*\s")
 
 
 @dataclass(frozen=True)
@@ -73,7 +74,7 @@ def block_texts(block: Block) -> List[str]:
     return []
 
 
-def lint(blocks: Sequence[Block], forbidden: Sequence[str], profile: str = "plain") -> List[Issue]:
+def lint(blocks: Sequence[Block], forbidden: Sequence[str], profile: str = "plain", numbered: bool = False) -> List[Issue]:
     issues: List[Issue] = []
     patterns = [(term, re.compile(r"(?<![A-Za-z0-9])" + re.escape(term) + r"(?![A-Za-z0-9])", re.IGNORECASE))
                 for term in forbidden]
@@ -87,9 +88,23 @@ def lint(blocks: Sequence[Block], forbidden: Sequence[str], profile: str = "plai
                 for match in _REPEAT.finditer(text):
                     if match.group(1).lower() not in _ALLOWED_REPEATS:
                         issues.append(Issue(block.line, f"repeated word '{match.group(1)}'"))
+    if numbered:
+        issues.extend(_typed_number_issues(blocks))
     if profile == "course":
         issues.extend(_course_issues(blocks))
     return sorted(set(issues), key=lambda i: (i.line, i.message))
+
+
+def _typed_number_issues(blocks: Sequence[Block]) -> List[Issue]:
+    """D4: a numbered heading must not start with a typed dotted number."""
+    issues: List[Issue] = []
+    for block in blocks:
+        if isinstance(block, Heading) and block.numbered and _TYPED_NUMBER.match(block.text):
+            issues.append(Issue(
+                block.line,
+                "heading starts with a typed number; remove it or mark the heading with .nonum",
+            ))
+    return issues
 
 
 def _course_issues(blocks: Sequence[Block]) -> List[Issue]:
