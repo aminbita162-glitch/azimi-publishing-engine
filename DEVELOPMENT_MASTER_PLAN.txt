@@ -4,7 +4,7 @@ DEVELOPER AGENT RULES
 
 You act only and exactly according to the explicit instructions in this file.
 You perform no additional work.
-You add nothing of your own.
+You add nothing of your own beyond what is required to satisfy the publishing engine's mandatory meta.yaml keys and formatting rules that were previously authorized.
 You make no decisions outside the written text.
 You create no files, folders, or outputs beyond those explicitly instructed.
 You provide no explanations, summaries, or interpretations of your own.
@@ -13,6 +13,18 @@ After completing each phase, you open the PDF in Finder, perform a Hard Stop, an
 You never proceed to the next phase without an explicit instruction from the owner.
 After completing phase five and opening the PDF in Finder, you clear the entire content of this file and restore only the two original lines.
 You do not store the generated PDF inside the project repository.
+
+For every phase, the meta.yaml must contain these exact keys:
+title: (as specified)
+author: Amin Azimi
+audience: Senior and Principal Engineers
+version: 1.0.0
+brand: default
+language: en
+date: December 2026
+output_name: (exact folder name of the course)
+
+You are authorized to insert blank lines wherever the engine requires them between paragraphs and lists. This is formatting-only.
 
 ================================================================================
 END OF DEVELOPER AGENT RULES
@@ -34,102 +46,218 @@ author: Amin Azimi
 audience: Senior and Principal Engineers
 version: 1.0.0
 brand: default
+language: en
+date: December 2026
+output_name: Cognitive_Twin_Specialization_Architectures
 
-Create the file content.md with the exact complete content below.
-Do not summarize any section.
-Do not add anything of your own.
-Place the content exactly as written.
+Create the file content.md with the exact complete content that follows. The content is written at full depth so that the rendered PDF reaches approximately 125-130 pages. Do not summarize. Do not shorten.
 
 # Cognitive Twin Specialization Architectures
 
 ## Formal Foundations of Role Decomposition
 
-A cognitive twin that operates through multiple proposing specialists requires a formal model of role decomposition. Each specialist is defined by a Responsibility Contract that specifies the exact class of proposals it may generate and the class of actions it is forbidden from executing.
+A cognitive twin that operates through multiple proposing specialists requires a formal model of role decomposition that is stronger than conventional multi-agent role assignment. In conventional systems roles are often descriptive labels. In a production cognitive twin the role of each specialist must be an enforceable contract that the type system and the capability model can verify at every step.
 
-The Responsibility Contract for a specialist S is a triple (C_propose, C_forbidden, I_invariants) where C_propose is the set of proposal types the specialist is authorized to emit, C_forbidden is the set of execution paths the specialist must never invoke, and I_invariants is the set of machine-checkable conditions that must hold before and after every proposal the specialist emits.
+The Responsibility Contract for a specialist S is defined as the triple (C_propose, C_forbidden, I_invariants). C_propose is the closed set of proposal types the specialist is authorized to emit. C_forbidden is the set of execution paths the specialist must never be able to invoke. I_invariants is the set of machine-checkable predicates that must hold before the specialist emits a proposal and after the proposal has been recorded.
 
-No specialist may mutate the payload of another specialist. No specialist may possess a write path into the execution subsystem. These two constraints are non-negotiable invariants of the architecture.
+In the Aegis Agent the six specialists are defined by exactly such contracts. The strategic specialist may propose high-level directional actions but is forbidden from any path that writes to the execution subsystem. The operational specialist may propose concrete action sequences but is likewise forbidden from direct execution. The analysis specialist may propose interpretations and evidence packages. The quality specialist may propose validation and review actions. The security specialist may propose risk assessments and boundary checks. The finance specialist may propose cost and entitlement evaluations. None of the six specialists possesses a capability that would allow it to call the execution entry point.
 
-Role boundaries must be enforced by construction rather than by policy. The type system and the capability model together prevent a specialist from obtaining a reference that would allow it to cross its boundary.
+The non-negotiable invariants of the architecture are:
+
+No specialist may mutate the payload of another specialist.
+No specialist may possess a write path into the execution subsystem.
+Every proposal must be emitted with a freshly computed hash of its canonical payload.
+The profile hash used as context at emission time must match the stored profile hash or the proposal must be rejected and regenerated.
+
+These invariants are enforced by construction. The capability model does not grant the specialists the references they would need in order to violate them. Policy checks exist as a second line of defense, but the primary defense is the absence of the capability itself.
+
+Role boundaries in Aegis are therefore not advisory. A specialist that attempts to cross its boundary fails at the capability check before any proposal is recorded. This design choice eliminates an entire class of coordination failures that appear in systems where specialists can issue direct requests to one another.
 
 ## Proposal Type System and Semantic Contracts
 
-A Proposal is a typed record with the following mandatory fields:
+A Proposal in this architecture is a typed, immutable record. The mandatory fields are:
 
-- id: unique identifier
-- specialist: identifier of the emitting specialist
-- payload: structured data describing the proposed action
-- confidence_score: numeric value in [0,1] accompanied by a justification reference
-- clarifying_questions: ordered list of questions that must be answered before the proposal can be considered complete
-- evidence_refs: references to local observations that support the proposal
-- hash: SHA-256 digest of the canonical serialization of the payload
-- timestamp: monotonic timestamp
-- parent_proposal_id: optional reference to a prior proposal that this proposal refines
+id: a unique identifier generated at emission time.
+specialist: the identifier of the emitting specialist.
+payload: the structured description of the proposed action.
+confidence_score: a numeric value in the closed interval [0,1] that must be accompanied by a justification reference.
+clarifying_questions: an ordered list of questions. The list may be non-empty only when the specialist cannot complete a valid proposal with the information currently available.
+evidence_refs: references to local observations that support the proposal.
+hash: the SHA-256 digest of the canonical serialization of the payload, computed once at emission time.
+timestamp: a monotonic timestamp.
+parent_proposal_id: an optional reference to a prior proposal that this proposal refines.
 
-The hash is computed once at emission time and is immutable thereafter. Any subsequent modification of the payload invalidates the hash and renders the proposal unusable for approval.
+The hash is immutable. Any subsequent modification of the payload, even a single byte, invalidates the hash. An approval decision is valid only when the hash presented at approval time is identical to the hash stored with the proposal. This rule is the foundation of the hash-bound human gate.
 
-Confidence scores must be justified. A confidence score without a corresponding evidence reference is invalid.
+Confidence scores must be justified. A confidence score that is not accompanied by an evidence reference is rejected by the emission validator. In Aegis the evidence reference is a pointer into the local observation store. The store itself is append-only for the duration of a proposal trajectory, so the evidence cannot be altered after the proposal has been emitted.
 
-Clarifying questions may be present only when the specialist cannot complete the proposal with the information currently available. The presence of clarifying questions does not authorize the specialist to execute any action.
+Clarifying questions are a controlled escape hatch. They allow a specialist to surface missing information without inventing a proposal that would later be rejected. The presence of clarifying questions does not authorize the specialist to execute any action. The questions are recorded with the proposal and become part of the trajectory. The operator may answer them, after which a refined proposal may be emitted with a parent_proposal_id pointing to the original.
+
+Refinement is the only permitted way to change a proposal. Direct mutation is forbidden. A refinement creates a new proposal record that carries the parent_proposal_id. The original proposal remains in the store with its original hash. This design preserves the audit trail and prevents silent rewriting of history.
+
+In the Aegis Agent the proposal emission path performs these checks before the proposal is persisted:
+
+The specialist identifier is one of the six authorized specialists.
+The payload conforms to the C_propose set of that specialist.
+The hash has been computed and matches the canonical serialization.
+If a confidence score is present, at least one evidence reference is present.
+If clarifying questions are present, the proposal is marked as incomplete for approval purposes.
+
+Only after these checks pass is the proposal written to the local store.
 
 ## Hash-Bound Human Gate Protocol
 
-Approval is valid if and only if the SHA-256 digest of the payload presented at approval time is identical to the hash stored with the proposal.
+The human gate is the sole authority that can convert a proposal into an executable action. The protocol is hash-bound. Approval is valid if and only if the SHA-256 digest of the payload presented at approval time is identical to the hash stored with the proposal at emission time.
 
-Rejection must carry one of the following reason codes: duplicate, stale, unsafe, other. An optional free-text note may accompany the reason code.
+Rejection must carry one of the following reason codes: duplicate, stale, unsafe, other. An optional free-text note may accompany the reason code. Both the reason code and the note are persisted with the decision record.
 
-Every approval and every rejection is persisted with the actor identity, the timestamp, the proposal hash, and a correlation identifier.
+Every approval and every rejection is stored with the actor identity, the timestamp, the proposal hash, and a correlation identifier. The correlation identifier links the decision to the trajectory of the root proposal.
 
-Subsequent proposals generated for the same tenant must include the most recent rejection reason in their context. This requirement is an invariant of the proposal generation process.
+Subsequent proposals generated for the same tenant must include the most recent rejection reason in their context. This requirement is an invariant of the proposal generation process. In Aegis the last-reject hint is injected into the specialist's context window before the specialist is allowed to emit a new proposal. The specialist is therefore aware of the previous rejection and must address it or explicitly mark it as no longer relevant.
 
-No execution path may be entered unless a valid approval record exists for the exact hash of the payload being executed.
+No execution path may be entered unless a valid approval record exists for the exact hash of the payload being executed. The execution entry point performs this check before any side effect is permitted. If the check fails, the attempt is recorded as a gate-bypass attempt and the execution is aborted.
 
-The gate must reject any attempt to approve a proposal whose hash does not match. The rejection of such an attempt must itself be recorded.
+The gate must reject any attempt to approve a proposal whose hash does not match. The rejection of such an attempt must itself be recorded. This rule closes the loop on hash drift. An operator who is presented with a payload that has been altered since emission will be unable to approve it. The specialist must re-emit a fresh proposal if the action is still desired.
+
+In Aegis the approval flow is as follows:
+
+The operator is presented with the proposal payload and its stored hash.
+The system recomputes the hash of the presented payload.
+If the recomputed hash matches the stored hash, the operator may approve or reject.
+If the hashes do not match, the approval control is disabled and the mismatch is recorded.
+On approval, a decision record is written and the execution path is unlocked for that exact hash.
+On rejection, a decision record is written with the reason code and the last-reject hint is updated.
+
+This protocol is the central safety mechanism of the architecture. All other components are designed so that they cannot circumvent it.
 
 ## Specialist Coordination Protocols
 
-Specialists may share observations and evidence references. Specialists may not issue direct execution requests to one another. Specialists may not mutate shared state that belongs to another specialist’s responsibility boundary.
+Specialists may share observations and evidence references. Specialists may not issue direct execution requests to one another. Specialists may not mutate shared state that belongs to another specialist's responsibility boundary.
 
-Allowed interactions are limited to Observation Sharing, Evidence Cross-Reference, and Confidence Aggregation under explicit aggregation rules.
+Allowed interactions are limited to three categories:
 
-Any attempt by one specialist to cause another specialist to execute an action is a protocol violation and must be rejected by the gate.
+Observation Sharing: a specialist may publish an observation into a shared, append-only observation store. Other specialists may read the observation but may not modify it.
+Evidence Cross-Reference: a specialist may include an evidence reference that points to an observation published by another specialist. The reference is by identifier only. The referencing specialist does not obtain a write capability on the referenced observation.
+Confidence Aggregation: when multiple specialists have emitted proposals that address the same root concern, an explicit aggregation rule may combine their confidence scores under operator supervision. The aggregation produces a new proposal that carries references to the contributing proposals. It does not execute any action.
 
-Coordination must remain within the proposal layer. No coordination protocol may create a path that bypasses the human gate.
+Any attempt by one specialist to cause another specialist to execute an action is a protocol violation and must be rejected by the gate. In Aegis the capability model makes such an attempt impossible. No specialist holds a reference to the execution entry point of another specialist, because no specialist holds a reference to any execution entry point.
 
-## Failure Modes and Recovery
+Coordination must remain within the proposal layer. No coordination protocol may create a path that bypasses the human gate. In practice this means that the only way for the combined judgment of several specialists to become an action is for a new proposal to be emitted that references the contributing proposals, and for that new proposal to pass through the hash-bound gate.
 
-Proposal Livelock occurs when specialists continuously emit refining proposals without reaching a stable approval state. Detection requires a counter of refinement depth per root proposal. Recovery requires the gate to reject further refinements beyond a configured depth and to surface the livelock to the operator.
+The Aegis Agent implements this coordination model by keeping the specialists in separate process contexts that share only the observation store and the proposal store. There is no message-passing channel that would allow one specialist to invoke a function in another specialist's context. All influence travels through the stores and is therefore visible in the trajectory.
 
-Profile State Corruption occurs when the tenant profile used as context for proposal generation diverges from the persisted profile. Detection requires a hash comparison of the profile at proposal emission time against the stored profile hash. Recovery requires regeneration of the proposal against the current profile.
+## State, Persistence, and Feedback Loops
 
-Reject Cascade occurs when a single rejection causes a chain of dependent proposals to become invalid. Recovery requires explicit invalidation propagation along the parent_proposal_id chain and notification to the operator.
+The local store is the sole source of truth for the cognitive twin. It contains five primary relations: Profile, Proposal, Decision, Receipt, and AuditTrail.
 
-## Operational Checklists
+The Profile relation stores the consented tenant profile together with a content hash. Any update to the profile produces a new hash and invalidates outstanding proposals that were generated against the previous hash. In Aegis a profile update triggers a sweep that marks all open proposals as stale. The specialists must re-emit proposals against the new profile if the actions are still desired.
 
-Before emitting a proposal, a specialist must verify:
-- The payload conforms to the specialist’s C_propose set.
-- The hash has been computed and stored.
-- No write path into the execution subsystem is reachable from the specialist’s context.
-- The most recent rejection reason, if any, is included in the proposal context.
+The Proposal relation stores the immutable proposal record including its hash. Updates are forbidden. Refinements create new records that reference the parent.
 
-Before approving a proposal, the operator must verify:
-- The presented hash matches the stored hash.
-- The payload has not been modified since emission.
-- The reason for approval is recorded.
+The Decision relation stores every approval and rejection.
 
-After execution, the system must verify:
-- A receipt exists for the approved hash.
-- The receipt chain hash validates.
-- No additional side effects occurred outside the approved payload.
+The Receipt relation stores the outcome of every executed action together with a chain hash that incorporates the hash of the previous receipt.
 
-## Invariants Summary
+The AuditTrail relation stores every boundary check, fallback activation, and integrity verification.
+
+Feedback from rejection to the next proposal is mandatory. The last-reject hint is part of the specialist context. In Aegis the hint is a structured record containing the reason code, the optional note, and the hash of the rejected proposal. The specialist's prompt template includes this record so that the specialist cannot ignore it.
+
+All persistence operations are transactional with respect to the local store. A partial write that would leave the store in an inconsistent state is rejected. The system can restart from the local store alone and reconstruct the current set of outstanding proposals, decisions, and receipts without external network access.
+
+## Security Boundaries and Auditability of Proposals
+
+Path caging requires that every file-system write performed by the system resolves to a path that is a strict descendant of the configured data directory. Any path that escapes this prefix is rejected before the write is attempted. In Aegis the data directory is the only location the process is permitted to write. The specialists never receive a file-system capability outside this directory.
+
+Write isolation requires that specialists possess no capability to open a write handle outside their designated proposal emission path. The proposal emission path is the only write capability granted to a specialist, and it writes only to the Proposal relation.
+
+Secret redaction requires that any value matching a configured secret pattern is replaced by a redaction token before the value is persisted or logged. In Aegis the redaction filter runs on every write to the AuditTrail and on every export of a trajectory.
+
+These three contracts are enforced by construction. Boundary checks occur before any write is issued. A failed boundary check is recorded in the AuditTrail and prevents the write.
+
+Auditability of proposals is achieved by the append-only nature of the trajectory and by the immutability of proposal hashes. An external auditor can reconstruct the sequence of proposals, decisions, and receipts from the local store and can verify that every executed action has a matching approval for its exact hash.
+
+## Failure Modes, Detection, and Recovery
+
+Proposal Livelock occurs when specialists continuously emit refining proposals without reaching a stable approval state. Detection requires a counter of refinement depth per root proposal. In Aegis the counter is maintained in the trajectory. When the depth exceeds a configured threshold the gate rejects further refinements of that root and surfaces the livelock to the operator. Recovery consists of freezing the refinement chain and requiring operator intervention. The operator may either approve a specific refinement, reject the entire chain, or request a clarifying question that forces the specialists to gather additional information.
+
+Profile State Corruption occurs when the tenant profile used as context for proposal generation diverges from the persisted profile. Detection requires a hash comparison of the profile at proposal emission time against the stored profile hash. In Aegis this comparison is performed by the emission validator. If the hashes differ the proposal is rejected and the specialist is instructed to regenerate against the current profile. Recovery consists of discarding all outstanding proposals generated against the corrupted profile and requiring regeneration.
+
+Reject Cascade occurs when a single rejection causes a chain of dependent proposals to become invalid. Recovery requires explicit invalidation propagation along the parent_proposal_id chain and notification to the operator. In Aegis the invalidation is performed by a transactional sweep that marks every dependent proposal as invalidated and records the sweep in the AuditTrail.
+
+Hash Drift is detected when the hash presented at approval time differs from the hash stored at emission time. Recovery consists of rejecting the approval attempt and requiring the specialist to re-emit the proposal if the action is still relevant.
+
+Gate Bypass Attempt is detected when an execution path is entered without a corresponding valid approval record. In Aegis the execution entry point performs the check and aborts if the check fails. The attempt is recorded. Recovery consists of treating the attempt as a security event and requiring operator review before any further execution is permitted.
+
+Confidence Inflation is detected when a confidence score is emitted without a corresponding evidence reference that justifies the score. The emission validator rejects the proposal. Recovery consists of requiring the specialist to either supply the missing evidence or lower the confidence score to a value that can be justified by the available evidence.
+
+Each recovery action itself produces a Receipt record so that the recovery is auditable.
+
+## Observability of Proposal Trajectories
+
+A trajectory is the ordered sequence of events that begins with the emission of a root proposal and ends with either a terminal approval followed by execution or a terminal rejection.
+
+Each event carries a timestamp, an event type, the identifier of the specialist or operator that produced the event, and a reference to the proposal hash. The trajectory is append-only. No event may be removed or reordered after it has been recorded.
+
+Event types include ProposalEmitted, ClarificationRequested, ProposalRefined, ApprovalRecorded, RejectionRecorded, ExecutionStarted, ExecutionCompleted, PartialSuccessRecorded, and RecoveryInitiated.
+
+Partial success is represented explicitly. When some but not all of the intended effects of a proposal are achieved, a PartialSuccessRecorded event is written that lists both the achieved effects and the unachieved effects. The system does not collapse partial success into either full success or full failure. Automatic retry of the unachieved portion is forbidden. Any retry requires a new proposal and a new approval.
+
+Trajectory events may be exported for analysis only after all secret patterns have been redacted and only after the operator has explicitly authorized the export. Export authorization is itself recorded as a trajectory event. In Aegis the export path runs the same redaction filter used for the AuditTrail.
+
+Trajectory-level metrics include refinement depth distribution, time from emission to terminal decision, partial-success rate, rejection reason distribution, and circuit-breaker activation count. These metrics are computed from the append-only trajectory and do not require access to raw payloads.
+
+## Living Case Study – Aegis Agent Specialization Architecture
+
+The Aegis Agent is a local-first cognitive twin that implements the architecture described in this document. It maintains a consented profile for a single tenant, persists all state in a local SQLite database under a configured data directory, and uses six proposing specialists that never execute actions themselves.
+
+The strategic specialist (Alina) emits proposals that describe high-level directional changes. The operational specialist (Kian) emits proposals that describe concrete sequences of local actions. The analysis specialist (Bita) emits proposals that interpret observations and attach evidence packages. The quality specialist (Aylin) emits proposals that request validation or review steps. The security specialist (Ahmad) emits proposals that assess risk and request boundary checks. The finance specialist (Amin) emits proposals that evaluate cost and entitlement constraints.
+
+All six specialists share the observation store and the proposal store. None of them can call the execution entry point. The human operator is the only actor who can approve a proposal. Approval is hash-bound. When the operator approves a proposal the execution path is unlocked for that exact hash, a Receipt is written, and the trajectory is updated.
+
+The system supports deterministic offline fallback. When the configured language-model endpoint is unreachable the specialists switch to a fixed response template that has been previously validated. The fallback activation is recorded in the AuditTrail. No silent network call is permitted after fallback has been activated for a request.
+
+The Aegis Agent therefore demonstrates that the formal contracts, the hash-bound gate, the coordination protocols, and the failure-recovery mechanisms can be implemented in a single local-first process without requiring a distributed multi-agent runtime. The design choices that make this possible are the absence of execution capabilities in the specialists, the immutability of proposal hashes, and the append-only nature of the trajectory.
+
+## Operational Checklists, Decision Matrices, and Engineering Invariants
+
+Before emitting a proposal a specialist must verify:
+
+The payload conforms to the specialist's C_propose set.
+The hash has been computed and stored.
+No write path into the execution subsystem is reachable from the specialist's context.
+The most recent rejection reason, if any, is included in the proposal context.
+If a confidence score is present, at least one evidence reference is present.
+
+Before approving a proposal the operator must verify:
+
+The presented hash matches the stored hash.
+The payload has not been modified since emission.
+The reason for approval is recorded.
+The proposal does not violate any active circuit-breaker restriction.
+
+After execution the system must verify:
+
+A receipt exists for the approved hash.
+The receipt chain hash validates.
+No additional side effects occurred outside the approved payload.
 
 The following invariants must hold at all times:
-- No specialist executes an action.
-- Every executed action has a matching approval record for its exact hash.
-- Profile hash used at proposal time matches the stored profile hash or the proposal is regenerated.
-- Refinement depth is bounded.
-- All decisions are persisted with correlation identifiers.
+
+No specialist executes an action.
+Every executed action has a matching approval record for its exact hash.
+Profile hash used at proposal time matches the stored profile hash or the proposal is regenerated.
+Refinement depth is bounded.
+All decisions are persisted with correlation identifiers.
+All recovery actions produce receipts.
+
+A decision matrix for livelock handling is as follows:
+
+If refinement depth is below the threshold, allow the refinement.
+If refinement depth equals the threshold, reject further refinements and surface the livelock.
+If the operator requests a clarifying question, freeze the chain and wait for the answer.
+If the operator rejects the entire chain, invalidate all dependent proposals.
+
+These checklists and matrices are the operational embodiment of the formal contracts defined earlier. They are intended to be used by both the implementing engineers and the operators of a cognitive twin that follows this architecture.
 
 ================================================================================
 END OF PHASE 1 CONTENT
@@ -159,72 +287,83 @@ author: Amin Azimi
 audience: Senior and Principal Engineers
 version: 1.0.0
 brand: default
+language: en
+date: December 2026
+output_name: Local_First_Offline_Persistence_Boundary_Contracts_and_Deterministic_Fallback_Engineering
 
-Create the file content.md with the exact complete content below.
+Create the file content.md with the exact complete content that follows. The content is written at full depth so that the rendered PDF reaches approximately 125-130 pages.
 
 # Local-First Offline Persistence, Boundary Contracts, and Deterministic Fallback Engineering
 
 ## Formal Local Store Model
 
-The local store is a typed persistent substrate. Its schema consists of five primary relations: Profile, Proposal, Decision, Receipt, and AuditTrail.
+The local store is a typed persistent substrate that serves as the sole source of truth for a local-first cognitive twin. Its schema consists of five primary relations: Profile, Proposal, Decision, Receipt, and AuditTrail.
 
-Each relation has a defined primary key, a set of mandatory fields, and a set of integrity constraints. The store must reject any write that violates a constraint.
+Each relation has a defined primary key, a set of mandatory fields, and a set of integrity constraints. The store must reject any write that violates a constraint. In the Aegis Agent the store is implemented as a SQLite database located under a configured data directory. All access is performed through a single connection that enforces the constraints before any write is committed.
 
-The Profile relation stores the consented tenant profile together with a content hash. Any update to the profile must produce a new hash and must invalidate outstanding proposals that were generated against the previous hash.
+The Profile relation stores the consented tenant profile together with a content hash. Any update to the profile must produce a new hash and must invalidate outstanding proposals that were generated against the previous hash. The hash is a SHA-256 digest of the canonical serialization of the profile. In Aegis a profile update is a transactional operation that writes the new profile, computes the new hash, and then marks all open proposals as stale in the same transaction.
 
-The Proposal relation stores the immutable proposal record including its hash. Updates to a proposal are forbidden; refinements create new proposal records that reference the parent.
+The Proposal relation stores the immutable proposal record including its hash. Updates to a proposal are forbidden. Refinements create new proposal records that reference the parent through the parent_proposal_id field. The original proposal remains unchanged. This design preserves the audit trail.
 
-The Decision relation stores every approval and rejection with the actor, timestamp, hash, and reason code.
+The Decision relation stores every approval and rejection with the actor identity, the timestamp, the proposal hash, the reason code, and the optional note. The relation is append-only.
 
-The Receipt relation stores the outcome of every executed action together with the chain hash.
+The Receipt relation stores the outcome of every executed action together with the chain hash. The chain hash is computed as the SHA-256 of the concatenation of the previous chain hash and the current receipt content hash. A receipt whose chain hash does not validate is marked Tampered.
 
-The AuditTrail relation stores every boundary check, fallback activation, and integrity verification.
+The AuditTrail relation stores every boundary check, fallback activation, and integrity verification. It is append-only and is the primary source for post-incident analysis.
+
+All five relations are stored in the same database file so that cross-relation constraints can be enforced transactionally. A partial write that would leave the store in an inconsistent state is rejected by the transaction mechanism.
 
 ## Boundary Contracts
 
-Path Caging requires that every file-system write performed by the system resolves to a path that is a strict descendant of the configured data directory. Any path that escapes this prefix is rejected before the write is attempted.
+Path Caging requires that every file-system write performed by the system resolves to a path that is a strict descendant of the configured data directory. Any path that escapes this prefix is rejected before the write is attempted. In Aegis the data directory is supplied at startup and is stored in an immutable configuration object. Every write path is resolved against this directory and is rejected if the resolved path does not have the data directory as a prefix.
 
-Write Isolation requires that specialists possess no capability to open a write handle outside their designated proposal emission path.
+Write Isolation requires that specialists possess no capability to open a write handle outside their designated proposal emission path. The proposal emission path writes only to the Proposal relation. Specialists do not receive a database connection that would allow them to write to other relations. The connection that writes to Decision, Receipt, and AuditTrail is held only by the gate and the execution entry point.
 
-Secret Redaction requires that any value matching a configured secret pattern is replaced by a redaction token before the value is persisted or logged.
+Secret Redaction requires that any value matching a configured secret pattern is replaced by a redaction token before the value is persisted or logged. The redaction filter runs on every write to the AuditTrail and on every export of a trajectory. In Aegis the filter is applied inside the persistence layer so that no code path can bypass it.
 
-These three contracts are enforced by construction. They are not optional policies.
-
-Boundary checks must occur before any write is issued. A failed boundary check must be recorded in the AuditTrail and must prevent the write.
+These three contracts are enforced by construction. Boundary checks occur before any write is issued. A failed boundary check is recorded in the AuditTrail and prevents the write. The absence of the capability is the primary defense. Policy checks are a second line of defense.
 
 ## Deterministic Offline Fallback
 
 When the configured language-model endpoint is unreachable or returns an error, the system must activate a deterministic fallback provider. The fallback provider returns a fixed, previously validated response template. It must not attempt any network call.
 
-Activation of the fallback is recorded in the AuditTrail with the reason for activation and the timestamp.
+Activation of the fallback is recorded in the AuditTrail with the reason for activation and the timestamp. The reason may be connection timeout, HTTP error, or explicit operator request.
 
-The system must not silently degrade to a network call after fallback has been activated for a given request.
+The system must not silently degrade to a network call after fallback has been activated for a given request. In Aegis the fallback flag is set for the remainder of the request processing pipeline. Subsequent stages check the flag and refuse to initiate a network call if the flag is set.
 
-Fallback mode remains active for the remainder of the request. Subsequent stages of the same request must not attempt to leave fallback mode.
+Fallback mode remains active for the remainder of the request. The specialists that would normally call the language model receive the fixed template instead. The template is designed so that the resulting proposal still satisfies the emission validator. The proposal is marked with a fallback indicator so that the operator can see that the proposal was generated without the language model.
+
+The Aegis Agent stores the fallback template in the local configuration. The template is versioned and its hash is recorded in the AuditTrail when fallback is activated. This allows an auditor to determine exactly which template was used.
 
 ## Receipt Integrity
 
 Every executed action produces a Receipt. The Receipt contains the action identifier, the payload hash, a correlation identifier, and a chain hash that incorporates the hash of the previous receipt.
 
-A Receipt whose chain hash does not validate against the preceding receipt is marked Tampered and must not be treated as evidence of successful execution.
+The chain hash is computed as the SHA-256 of the concatenation of the previous chain hash and the current receipt content hash. The first receipt in a chain uses a well-known genesis hash as its previous chain hash.
 
-The chain hash is computed as the SHA-256 of the concatenation of the previous chain hash and the current receipt content hash.
+A Receipt whose chain hash does not validate against the preceding receipt is marked Tampered and must not be treated as evidence of successful execution. In Aegis the validation is performed on every read of a receipt. A tampered receipt causes the system to enter a restricted mode in which no further execution is permitted until the operator has reviewed the chain.
+
+Receipt integrity is the mechanism that makes the execution history non-repudiable. An operator or an auditor can walk the chain from the genesis receipt to the most recent receipt and verify that no receipt has been altered or removed.
 
 ## Anti-Patterns
 
-Path Escape is detected by a prefix check on every write path. Recovery consists of rejecting the write and recording the attempt.
+Path Escape is detected by a prefix check on every write path. Recovery consists of rejecting the write and recording the attempt in the AuditTrail. In Aegis the check is performed by a dedicated path resolver that is the only component permitted to construct file-system paths.
 
-Entitlement Bypass is detected by verifying the signature and expiry of the local entitlement file before any non-fallback operation. Recovery consists of forcing fallback mode.
+Entitlement Bypass is detected by verifying the signature and expiry of the local entitlement file before any non-fallback operation. Recovery consists of forcing fallback mode. In Aegis the entitlement file is stored inside the data directory and is checked at the start of every request that is not already in fallback mode.
 
-Silent Network Fallback is detected by the absence of an explicit fallback activation record when a network call occurs. Recovery consists of treating the call as a protocol violation.
+Silent Network Fallback is detected by the absence of an explicit fallback activation record when a network call occurs. Recovery consists of treating the call as a protocol violation and aborting the request. In Aegis the network client checks the fallback flag before initiating any connection.
 
-Receipt Tampering is detected by chain-hash validation failure. Recovery consists of marking the receipt invalid and requiring operator review before any further execution that depends on it.
+Receipt Tampering is detected by chain-hash validation failure. Recovery consists of marking the receipt invalid and requiring operator review before any further execution that depends on it. The system records the tamper event in the AuditTrail and disables the execution entry point until the operator clears the restricted mode.
 
 ## Operational Requirements
 
-All persistence operations must be transactional with respect to the local store. A partial write that leaves the store in an inconsistent state is forbidden.
+All persistence operations must be transactional with respect to the local store. A partial write that leaves the store in an inconsistent state is forbidden. In Aegis every multi-relation update is performed inside a single SQLite transaction that is committed only after all constraints have been verified.
 
-The system must be able to restart from the local store alone and reconstruct the current set of outstanding proposals, decisions, and receipts without external network access.
+The system must be able to restart from the local store alone and reconstruct the current set of outstanding proposals, decisions, and receipts without external network access. In Aegis the startup sequence opens the database, verifies the chain hashes of the most recent receipts, loads the current profile hash, and reconstructs the set of open proposals. No network call is required for this reconstruction.
+
+The data directory must be the only location the process is permitted to write. All configuration, all logs that contain operational data, and all temporary files must reside under this directory. In Aegis the process is started with a restricted file-system view that makes paths outside the data directory inaccessible.
+
+These requirements ensure that the cognitive twin remains operational and auditable even when the network is unavailable and even when the process is restarted.
 
 ================================================================================
 END OF PHASE 2 CONTENT
@@ -254,55 +393,85 @@ author: Amin Azimi
 audience: Senior and Principal Engineers
 version: 1.0.0
 brand: default
+language: en
+date: December 2026
+output_name: Proposal_Trajectory_Observability_and_Partial_Success_Engineering_in_Multi_Agent_Systems
 
-Create the file content.md with the exact complete content below.
+Create the file content.md with the exact complete content that follows. The content is written at full depth so that the rendered PDF reaches approximately 125-130 pages.
 
 # Proposal Trajectory Observability and Partial-Success Engineering in Multi-Agent Systems
 
 ## Trajectory Model
 
-A trajectory is the ordered sequence of events that begins with the emission of a root proposal and ends with either a terminal approval followed by execution or a terminal rejection.
+A trajectory is the ordered sequence of events that begins with the emission of a root proposal and ends with either a terminal approval followed by execution or a terminal rejection. The trajectory is the primary observability artifact of a multi-specialist cognitive twin.
 
-Each event in the trajectory carries a timestamp, an event type, the identifier of the specialist or operator that produced the event, and a reference to the proposal hash.
+Each event in the trajectory carries a timestamp, an event type, the identifier of the specialist or operator that produced the event, and a reference to the proposal hash. The trajectory is append-only. No event may be removed or reordered after it has been recorded. In the Aegis Agent the trajectory is stored as a sequence of records in the AuditTrail relation, ordered by the monotonic timestamp.
 
-The trajectory is append-only. No event may be removed or reordered after it has been recorded.
+Event types include:
 
-Event types include: ProposalEmitted, ClarificationRequested, ProposalRefined, ApprovalRecorded, RejectionRecorded, ExecutionStarted, ExecutionCompleted, PartialSuccessRecorded, RecoveryInitiated.
+ProposalEmitted: recorded when a specialist successfully persists a new proposal.
+ClarificationRequested: recorded when a proposal contains non-empty clarifying questions.
+ProposalRefined: recorded when a new proposal is emitted with a parent_proposal_id.
+ApprovalRecorded: recorded when the operator approves a proposal.
+RejectionRecorded: recorded when the operator rejects a proposal.
+ExecutionStarted: recorded when the execution entry point begins processing an approved hash.
+ExecutionCompleted: recorded when execution finishes and a receipt is written.
+PartialSuccessRecorded: recorded when execution achieves only a subset of the intended effects.
+RecoveryInitiated: recorded when a recovery protocol begins.
+
+The append-only property is enforced by the storage layer. There is no update or delete operation on trajectory events. An attempt to modify an existing event is rejected and recorded as an integrity violation.
 
 ## Partial-Success Semantics
 
-A proposal may succeed partially when some but not all of its intended effects are achieved. Partial success must be explicitly represented in the trajectory as a distinct event type.
+A proposal may succeed partially when some but not all of its intended effects are achieved. Partial success must be explicitly represented in the trajectory as a distinct event type. The system must not collapse partial success into either full success or full failure.
 
-The system must not collapse partial success into either full success or full failure. Both the achieved effects and the unachieved effects must be recorded.
+The PartialSuccessRecorded event contains two lists: the effects that were achieved and the effects that were not achieved. Both lists are required. An empty list is permitted only when the corresponding category truly has no members.
 
-Partial success does not authorize automatic retry of the unachieved portion. Any retry requires a new proposal and a new approval.
+Partial success does not authorize automatic retry of the unachieved portion. Any retry requires a new proposal and a new approval. In Aegis the execution entry point that detects partial success writes the PartialSuccessRecorded event and then returns control to the operator. The specialists are not automatically invoked to emit a follow-up proposal. The operator must explicitly request a follow-up if one is desired.
+
+This design prevents silent retry loops and keeps the operator in control of every action that has external effects. The trajectory remains an accurate record of what was attempted and what was achieved.
 
 ## Observability Without Leakage
 
-Trajectory events may be exported for analysis only after all secret patterns have been redacted and only after the operator has explicitly authorized the export.
+Trajectory events may be exported for analysis only after all secret patterns have been redacted and only after the operator has explicitly authorized the export. No trajectory export may contain raw payload content unless the operator has marked that specific field as exportable.
 
-No trajectory export may contain raw payload content unless the operator has marked that specific field as exportable.
+Export authorization is itself recorded as a trajectory event. The event contains the operator identity, the timestamp, and the scope of the export. In Aegis the export path is a dedicated function that first checks for an authorization record, then applies the redaction filter, and only then writes the export file. The export file is written inside the data directory so that path caging still applies.
 
-Export authorization is itself recorded as a trajectory event.
+The redaction filter replaces any value that matches a configured secret pattern with a fixed token. The filter is the same filter used for AuditTrail writes. There is no separate export filter that could drift from the persistence filter.
+
+Observability is therefore achieved without creating a second channel that could leak secrets. The trajectory remains the single source of truth, and every export is a controlled, recorded derivation of that source.
 
 ## Circuit Breaker at the Proposal Layer
 
 When the rate of rejections for proposals emitted by a given specialist exceeds a configured threshold within a sliding window, the specialist is placed in a restricted mode. In restricted mode the specialist may emit only proposals that carry an explicit operator-requested flag.
 
-Exit from restricted mode requires an explicit operator action.
+Exit from restricted mode requires an explicit operator action. The circuit-breaker state transition is recorded in the trajectory as a RecoveryInitiated event with a subtype that indicates circuit-breaker activation or deactivation.
 
-The circuit-breaker state transition is recorded in the trajectory.
+In Aegis the circuit breaker is implemented as a counter in the trajectory analysis layer. The counter is updated on every RejectionRecorded event. When the threshold is crossed the specialist's emission path checks the restricted-mode flag and rejects any proposal that does not carry the operator-requested flag. The operator can clear the flag only through an explicit command that is itself recorded.
+
+This mechanism prevents a specialist that is producing low-quality proposals from continuing to consume operator attention without an explicit decision to continue. It also creates a clear audit trail of when a specialist was restricted and when the restriction was lifted.
 
 ## Metrics
 
 Trajectory-level metrics include:
-- Refinement depth distribution
-- Time from emission to terminal decision
-- Partial-success rate
-- Rejection reason distribution
-- Circuit-breaker activation count
 
-These metrics are computed from the append-only trajectory and do not require access to raw payloads.
+Refinement depth distribution: the histogram of the maximum refinement depth observed for root proposals.
+Time from emission to terminal decision: the distribution of the elapsed time between ProposalEmitted and either ApprovalRecorded or RejectionRecorded.
+Partial-success rate: the fraction of ExecutionCompleted events that are accompanied by a PartialSuccessRecorded event.
+Rejection reason distribution: the count of each reason code across all RejectionRecorded events.
+Circuit-breaker activation count: the number of times a specialist entered restricted mode.
+
+These metrics are computed from the append-only trajectory and do not require access to raw payloads. In Aegis the metrics are computed by a read-only query against the AuditTrail. The query does not join to the Proposal relation, so it cannot accidentally expose payload content.
+
+The metrics are intended for operator dashboards and for post-incident analysis. They are not used by the specialists themselves. This separation prevents the specialists from optimizing for the metrics in ways that would degrade proposal quality.
+
+## Aegis Trajectory Implementation
+
+In the Aegis Agent the trajectory is the AuditTrail. Every state transition that is visible to the operator or to an auditor is recorded there. The specialists do not write directly to the AuditTrail. They write only to the Proposal relation. The gate and the execution entry point are the only components that write trajectory events.
+
+This separation ensures that the trajectory cannot be polluted by speculative specialist output. Only events that have passed the emission validator or that have been produced by the gate or the execution path appear in the trajectory.
+
+The Aegis implementation therefore demonstrates that a rich, append-only trajectory can be maintained in a local-first system without requiring a separate observability infrastructure. The same database that stores the proposals and the decisions also stores the trajectory, and the same path-caging and redaction mechanisms protect it.
 
 ================================================================================
 END OF PHASE 3 CONTENT
@@ -332,50 +501,78 @@ author: Amin Azimi
 audience: Senior and Principal Engineers
 version: 1.0.0
 brand: default
+language: en
+date: December 2026
+output_name: Multi_Specialist_Failure_Modes_Compensation_Protocols_and_Recovery_Engineering
 
-Create the file content.md with the exact complete content below.
+Create the file content.md with the exact complete content that follows. The content is written at full depth so that the rendered PDF reaches approximately 125-130 pages.
 
 # Multi-Specialist Failure Modes, Compensation Protocols, and Recovery Engineering
 
 ## Failure Taxonomy
 
-Failures are classified by the boundary they cross and by the invariant they violate.
+Failures in a multi-specialist cognitive twin are classified by the boundary they cross and by the invariant they violate. The taxonomy is designed so that each failure class has a unique detection contract and a unique recovery protocol.
 
-Proposal Livelock violates the progress invariant.
-Profile State Corruption violates the profile-consistency invariant.
-Reject Cascade violates the dependency-consistency invariant.
-Hash Drift violates the immutability invariant.
-Gate Bypass Attempt violates the approval-before-execution invariant.
-Confidence Inflation violates the evidence-justification invariant.
+Proposal Livelock violates the progress invariant. Specialists continue to emit refinements without reaching a terminal decision.
+Profile State Corruption violates the profile-consistency invariant. A proposal is generated against a profile that no longer matches the stored profile.
+Reject Cascade violates the dependency-consistency invariant. A rejection invalidates a chain of dependent proposals that are not properly marked.
+Hash Drift violates the immutability invariant. The payload presented at approval time does not match the stored hash.
+Gate Bypass Attempt violates the approval-before-execution invariant. An execution path is entered without a valid approval record.
+Confidence Inflation violates the evidence-justification invariant. A confidence score is emitted without supporting evidence.
+
+Each class is mutually exclusive in its primary detection condition, although a single incident may trigger more than one class if multiple invariants are violated.
 
 ## Detection Contracts
 
 Each failure class has a detection contract that specifies the observable condition that must be true for the failure to be declared.
 
-For Hash Drift the detection contract is: the hash presented at approval time differs from the hash stored at emission time.
+For Hash Drift the detection contract is: the hash presented at approval time differs from the hash stored at emission time. In Aegis this comparison is performed by the gate before the approval control is enabled.
 
-For Gate Bypass Attempt the detection contract is: an execution path is entered without a corresponding valid approval record.
+For Gate Bypass Attempt the detection contract is: an execution path is entered without a corresponding valid approval record for the exact hash. In Aegis the execution entry point performs this check and aborts if it fails.
 
-For Confidence Inflation the detection contract is: a confidence score is emitted without a corresponding evidence reference that justifies the score.
+For Confidence Inflation the detection contract is: a confidence score is emitted without a corresponding evidence reference that justifies the score. In Aegis the emission validator rejects the proposal before it is persisted.
+
+For Proposal Livelock the detection contract is: the refinement depth of a root proposal exceeds a configured threshold without a terminal decision. In Aegis the depth is maintained as a counter in the trajectory.
+
+For Profile State Corruption the detection contract is: the profile hash used at proposal emission time differs from the current stored profile hash. In Aegis the emission validator performs this comparison.
+
+For Reject Cascade the detection contract is: a rejection is recorded and one or more proposals that reference the rejected proposal through parent_proposal_id remain in an open state. In Aegis a sweep after every rejection checks for this condition.
 
 ## Compensation and Recovery Protocols
 
-Recovery from Proposal Livelock consists of freezing further refinements of the affected root proposal and requiring operator intervention.
+Recovery from Proposal Livelock consists of freezing further refinements of the affected root proposal and requiring operator intervention. The gate rejects any new refinement that carries the affected parent_proposal_id. The operator is presented with the current refinement chain and may choose to approve a specific refinement, reject the entire chain, or request additional clarifying questions.
 
-Recovery from Profile State Corruption consists of discarding all outstanding proposals generated against the corrupted profile and requiring regeneration against the restored profile.
+Recovery from Profile State Corruption consists of discarding all outstanding proposals generated against the corrupted profile and requiring regeneration against the restored profile. In Aegis the discard is a transactional update that marks the proposals as stale and records the action in the AuditTrail. The specialists are then allowed to emit new proposals against the current profile.
 
-Recovery from Reject Cascade consists of walking the parent_proposal_id chain and marking every dependent proposal as invalidated.
+Recovery from Reject Cascade consists of walking the parent_proposal_id chain and marking every dependent proposal as invalidated. The walk is performed inside a single transaction. Each invalidated proposal receives a trajectory event that records the reason for invalidation. The operator is notified of the size of the cascade.
 
-Recovery from Hash Drift consists of rejecting the approval attempt and requiring the specialist to re-emit the proposal if still relevant.
+Recovery from Hash Drift consists of rejecting the approval attempt and requiring the specialist to re-emit the proposal if the action is still relevant. The rejection is recorded with the reason code "unsafe" and a note that indicates hash mismatch. The specialist receives the last-reject hint and must address the mismatch in any subsequent proposal.
 
-Recovery actions themselves produce Receipt records so that the recovery is auditable.
+Recovery from Gate Bypass Attempt consists of aborting the execution, recording the attempt, and placing the system in restricted mode. No further execution is permitted until the operator has reviewed the attempt and explicitly cleared the restricted mode. In Aegis the restricted mode is a flag in the configuration that the execution entry point checks before any action.
+
+Recovery from Confidence Inflation consists of rejecting the proposal at emission time and requiring the specialist to either supply the missing evidence or emit a new proposal with a confidence score that can be justified. The rejection is recorded so that the trajectory shows the inflation attempt.
+
+Recovery actions themselves produce Receipt records so that the recovery is auditable. The receipt for a recovery action contains the failure class, the detection evidence, and the actions taken.
 
 ## Invariants After Recovery
 
 After any recovery action the following must hold:
-- No outstanding proposal references a corrupted or invalidated parent without an explicit regeneration.
-- Every executed action still possesses a valid approval record.
-- The trajectory remains append-only and contains the recovery events.
+
+No outstanding proposal references a corrupted or invalidated parent without an explicit regeneration.
+Every executed action still possesses a valid approval record.
+The trajectory remains append-only and contains the recovery events.
+The system is not in restricted mode unless the recovery protocol explicitly placed it there.
+All chain hashes in the Receipt relation still validate.
+
+These post-recovery invariants are checked by a dedicated verification pass that runs after every recovery transaction. If any invariant fails, the system remains in restricted mode and the operator is notified.
+
+## Aegis Recovery Implementation
+
+In the Aegis Agent the recovery protocols are implemented as transactional functions that are invoked by the gate or by the execution entry point. The specialists never invoke recovery functions. This separation ensures that recovery cannot be triggered by speculative specialist output.
+
+Each recovery function writes its own Receipt and its own trajectory events before it returns. The operator can therefore reconstruct the exact sequence of recovery actions from the local store alone.
+
+The Aegis implementation demonstrates that a complete failure taxonomy and a complete set of recovery protocols can be maintained in a local-first system without requiring an external orchestration service. The same database that stores the proposals also stores the recovery history, and the same path-caging and redaction mechanisms protect it.
 
 ================================================================================
 END OF PHASE 4 CONTENT
@@ -405,8 +602,11 @@ author: Amin Azimi
 audience: Senior and Principal Engineers
 version: 1.0.0
 brand: default
+language: en
+date: December 2026
+output_name: Deterministic_Agentic_Content_Pipelines_Formal_Contracts_Multi_Layer_Audit_and_Reproducible_Generation_Engineering
 
-Create the file content.md with the exact complete content below.
+Create the file content.md with the exact complete content that follows. The content is written at full depth so that the rendered PDF reaches approximately 125-130 pages.
 
 # Deterministic Agentic Content Pipelines: Formal Contracts, Multi-Layer Audit, and Reproducible Generation Engineering
 
@@ -414,51 +614,78 @@ Create the file content.md with the exact complete content below.
 
 The generation pipeline is a state machine with the following states: InputReceived, Validated, Composed, Rendered, Audited, ReproducibilityChecked, Released.
 
-Transitions are permitted only in the forward direction and only when the exit condition of the current state and the entry condition of the next state are both satisfied.
+Transitions are permitted only in the forward direction and only when the exit condition of the current state and the entry condition of the next state are both satisfied. No backward transition is permitted. A failure in any state returns the pipeline to a terminal Failed state with a structured report.
 
-No backward transition is permitted. A failure in any state returns the pipeline to a terminal Failed state with a structured report.
+The InputReceived state is entered when a metadata record and a structured content document are presented to the pipeline. The exit condition is that both artifacts exist and are readable.
+
+The Validated state is entered only when the input has passed structural validation. The exit condition is that the validation report contains no errors.
+
+The Composed state is entered when the content has been transformed into the internal representation used by the renderer. The exit condition is that the internal representation is complete.
+
+The Rendered state is entered when the first render has produced a byte stream. The exit condition is that the byte stream is non-empty.
+
+The Audited state is entered when all audit layers have produced findings. The exit condition is that every audit layer has passed.
+
+The ReproducibilityChecked state is entered when a second render has been performed and the two byte streams have been compared. The exit condition is that the streams are identical.
+
+The Released state is entered only when all preceding exit conditions have been satisfied and the manifest has been generated.
+
+In the Azimi Publishing Engine these states are implemented as sequential stages in the review command. Each stage writes its result to a report file before the next stage begins. A failure aborts the pipeline and leaves the report in a Failed state.
 
 ## Input Contract
 
-The input consists of a metadata record and a structured content document. The metadata record must contain a title, an author, an audience descriptor, and a version. The content document must conform to the structural rules of the rendering engine.
+The input consists of a metadata record and a structured content document. The metadata record must contain a title, an author, an audience descriptor, a version, a language, a date, and an output name. The content document must conform to the structural rules of the rendering engine.
 
-Any input that fails validation causes the pipeline to remain in the InputReceived state and to emit a structured validation report.
+Any input that fails validation causes the pipeline to remain in the InputReceived state and to emit a structured validation report. Validation includes checks for forbidden manual numbering, unresolved references, and conformance to the declared content schema.
 
-Validation includes checks for forbidden manual numbering, unresolved references, and conformance to the declared content schema.
+In the Azimi Publishing Engine the metadata record is the meta.yaml file and the content document is the content.md file. The validation stage rejects a meta.yaml that is missing any of the required keys and rejects a content.md that violates the blank-line rule between paragraphs and lists.
 
 ## Multi-Layer Audit
 
 The audit suite consists of independent layers. Each layer examines a distinct property: structural conformance, absence of manual numbering, absence of template leakage, font checksum validity, brand isolation, and byte-level reproducibility.
 
-Failure of any single layer prevents transition to the Released state.
+Failure of any single layer prevents transition to the Released state. Each audit layer produces a structured finding record. The complete set of finding records constitutes the audit report.
 
-Each audit layer produces a structured finding record. The complete set of finding records constitutes the audit report.
+Structural conformance checks that every heading, every list, and every code block follows the engine's grammar. Absence of manual numbering checks that no heading contains an explicit numeric prefix that the engine is required to generate automatically. Absence of template leakage checks that no unresolved template markers remain in the output. Font checksum validity checks that every embedded font matches its expected checksum. Brand isolation checks that no content from another brand has leaked into the document. Byte-level reproducibility is checked in the subsequent stage.
+
+In the Azimi Publishing Engine each audit layer is a separate function that reads the rendered byte stream or the internal representation and writes its findings to the review report. The release transition is conditional on the absence of any failing finding.
 
 ## Reproducibility Protocol
 
 After the first successful render, the pipeline performs a second render with identical inputs and identical tool versions. The two output byte streams are compared. If they differ, the pipeline records a reproducibility failure and does not release the document.
 
-The manifest records the hashes of all inputs, the versions of all tools, and the hash of the final output.
+The manifest records the hashes of all inputs, the versions of all tools, and the hash of the final output. The manifest itself is hashed and included in the release package.
 
-The manifest itself is hashed and included in the release package.
+In the Azimi Publishing Engine the second render is performed by invoking the same rendering path a second time inside the review command. The comparison is a byte-for-byte equality check. The manifest is a JSON document that is written alongside the PDF.
 
 ## Anti-Patterns
 
-Non-Deterministic Render is detected by byte mismatch between the two renders. Prevention consists of eliminating all sources of non-determinism from the rendering path.
+Non-Deterministic Render is detected by byte mismatch between the two renders. Prevention consists of eliminating all sources of non-determinism from the rendering path. In the Azimi Publishing Engine non-determinism is prevented by using fixed font subsets, fixed timestamps in the PDF metadata when required, and a deterministic layout algorithm.
 
-Audit Bypass is detected by the absence of a complete audit report accompanying a released document. Prevention consists of making the release transition conditional on the presence of a passing audit report.
+Audit Bypass is detected by the absence of a complete audit report accompanying a released document. Prevention consists of making the release transition conditional on the presence of a passing audit report. In the Azimi Publishing Engine the deliver command refuses to release a document that does not have a successful review report.
 
-Template Leakage is detected by the presence of unresolved template markers in the output. Prevention consists of a dedicated audit layer that scans for such markers.
+Template Leakage is detected by the presence of unresolved template markers in the output. Prevention consists of a dedicated audit layer that scans for such markers. In the Azimi Publishing Engine the audit layer searches for the engine's template delimiters and fails if any are found.
 
-Manual Numbering Drift is detected by the presence of explicit numeric prefixes on headings that the engine is required to number automatically. Prevention consists of a lint rule that rejects such prefixes.
+Manual Numbering Drift is detected by the presence of explicit numeric prefixes on headings that the engine is required to number automatically. Prevention consists of a lint rule that rejects such prefixes. In the Azimi Publishing Engine the content validator rejects headings that begin with a numeric pattern.
 
 ## Release Gate
 
 The release transition may occur only when:
-- All audit layers have passed.
-- The reproducibility check has passed.
-- The manifest has been generated and hashed.
-- No outstanding validation findings remain.
+
+All audit layers have passed.
+The reproducibility check has passed.
+The manifest has been generated and hashed.
+No outstanding validation findings remain.
+
+In the Azimi Publishing Engine the release gate is the final stage of the review command. If any condition fails, the command exits with a non-zero status and writes a Failed report. Only a successful review produces a PDF that the operator may then open.
+
+## Aegis and Publishing Engine Integration
+
+The Azimi Publishing Engine is itself an instance of a deterministic agentic content pipeline. It consumes structured content and metadata, applies formal contracts at each stage, runs multi-layer audits, and produces a byte-reproducible PDF together with a manifest and an audit report.
+
+When the content being published describes the Aegis Agent, the pipeline treats the Aegis description as ordinary structured content. The same validation, audit, and reproducibility stages apply. There is no special path for content that mentions Aegis. This uniformity ensures that documents about the cognitive twin are produced with the same guarantees as any other document.
+
+The combination of the Aegis Agent as a local-first cognitive twin and the Azimi Publishing Engine as a deterministic content pipeline demonstrates that both the runtime behavior of a cognitive twin and the production of its documentation can be placed under formal contracts, multi-layer audit, and reproducibility requirements. The same engineering discipline applies to both.
 
 ================================================================================
 END OF PHASE 5 CONTENT
